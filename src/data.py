@@ -9,6 +9,8 @@ Splits (documented for the rubric):
 The split is seeded, so every script sees exactly the same images.
 """
 
+import os
+
 from datasets import load_dataset
 from torch.utils.data import DataLoader
 from torchvision import transforms
@@ -57,17 +59,37 @@ def eval_transform(size=224):
     ])
 
 
-def with_transform(dataset, transform):
-    """Apply a torchvision transform lazily; returns items as {'pixel_values', 'label'}."""
-    def _apply(batch):
+class _ApplyTransform:
+    """Picklable wrapper (a class, not a nested function) so DataLoader workers can be
+    started with Python 3.14's default 'forkserver' method."""
+
+    def __init__(self, transform):
+        self.transform = transform
+
+    def __call__(self, batch):
         return {
-            "pixel_values": [transform(img.convert("RGB")) for img in batch["image"]],
+            "pixel_values": [self.transform(img.convert("RGB")) for img in batch["image"]],
             "label": batch["label"],
         }
-    return dataset.with_transform(_apply)
 
 
-def make_loader(dataset, transform, batch_size=64, shuffle=False, num_workers=8):
+def with_transform(dataset, transform):
+    """Apply a torchvision transform lazily; returns items as {'pixel_values', 'label'}."""
+    return dataset.with_transform(_ApplyTransform(transform))
+
+
+def available_cpus():
+    """CPUs allocated to this job (os.cpu_count() would report the whole machine)."""
+    try:
+        return len(os.sched_getaffinity(0))
+    except AttributeError:
+        return os.cpu_count() or 2
+
+
+DEFAULT_WORKERS = min(8, available_cpus())
+
+
+def make_loader(dataset, transform, batch_size=64, shuffle=False, num_workers=DEFAULT_WORKERS):
     return DataLoader(
         with_transform(dataset, transform),
         batch_size=batch_size,
