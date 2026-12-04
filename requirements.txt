@@ -1,0 +1,14 @@
+torch>=2.3
+torchvision>=0.18
+transformers>=4.44
+datasets>=2.20
+scikit-learn>=1.5
+numpy
+pandas
+matplotlib
+seaborn
+pillow
+tqdm
+grad-cam>=1.5
+gradio>=4.40
+huggingface_hub

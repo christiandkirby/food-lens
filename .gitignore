@@ -1,0 +1,28 @@
+# data and weights live on the cluster / Hugging Face Hub, not in git
+data/*
+!data/.gitkeep
+models/*
+!models/.gitkeep
+*.pt
+*.pth
+*.safetensors
+*.npy
+*.npz
+
+# job output
+logs/*
+!logs/.gitkeep
+slurm-*.out
+
+# python / editors
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+.env
+.DS_Store
+.vscode/
+
+# gradio
+flagged/
+.gradio/
