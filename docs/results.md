@@ -8,8 +8,8 @@
 | CLIP zero-shot, single prompt | 86.57% | 98.15% | 86.24% | – |
 | CLIP zero-shot, prompt ensemble | 88.57% | 98.61% | 88.52% | – |
 | CLIP linear probe | 92.32% | 99.11% | 92.32% | 12.0 |
-| ResNet-50 fine-tuned | 85.67% | 97.11% | 85.60% | 5.0 |
-| Ensemble (CLIP probe + ResNet-50) | 92.65% | 99.01% | 92.64% | – |
+| ResNet-50 fine-tuned | 87.33% | 97.50% | 87.31% | 5.4 |
+| Ensemble (CLIP probe + ResNet-50) | 92.93% | 99.08% | 92.93% | – |
 
 ## Reproducing the CLIP paper
 
@@ -22,37 +22,37 @@
 
 |   threshold |   coverage |   accuracy_when_logged |
 |------------:|-----------:|-----------------------:|
-|       0.000 |      1.000 |                  0.926 |
-|       0.300 |      0.971 |                  0.942 |
-|       0.500 |      0.873 |                  0.975 |
-|       0.700 |      0.733 |                  0.991 |
-|       0.800 |      0.642 |                  0.995 |
-|       0.900 |      0.467 |                  0.998 |
+|       0.000 |      1.000 |                  0.929 |
+|       0.300 |      0.974 |                  0.945 |
+|       0.500 |      0.889 |                  0.974 |
+|       0.700 |      0.768 |                  0.991 |
+|       0.800 |      0.684 |                  0.995 |
+|       0.900 |      0.511 |                  0.998 |
 
 ## Most-confused pairs (true → predicted)
 
-- steak → filet mignon: 49
-- filet mignon → steak: 26
-- chocolate cake → chocolate mousse: 23
-- chocolate mousse → chocolate cake: 21
+- steak → filet mignon: 42
+- filet mignon → steak: 22
 - prime rib → steak: 19
-- tuna tartare → beef tartare: 17
-- pork chop → steak: 15
-- beef tartare → tuna tartare: 13
-- ice cream → frozen yogurt: 12
-- pork chop → filet mignon: 12
+- tuna tartare → beef tartare: 18
+- chocolate mousse → chocolate cake: 17
+- beef tartare → tuna tartare: 15
+- chocolate cake → chocolate mousse: 14
+- pork chop → steak: 14
+- steak → pork chop: 13
+- tiramisu → chocolate mousse: 12
 
 ## Lowest per-class accuracy
 
 | dish             |   accuracy |
 |:-----------------|-----------:|
-| steak            |      0.676 |
-| pork chop        |      0.772 |
-| filet mignon     |      0.780 |
-| bread pudding    |      0.816 |
-| chocolate mousse |      0.816 |
-| cheesecake       |      0.828 |
+| steak            |      0.684 |
+| filet mignon     |      0.800 |
+| pork chop        |      0.816 |
+| cheesecake       |      0.820 |
+| tuna tartare     |      0.824 |
+| chocolate mousse |      0.828 |
+| bread pudding    |      0.828 |
 | foie gras        |      0.832 |
-| tuna tartare     |      0.832 |
-| chocolate cake   |      0.844 |
-| ravioli          |      0.848 |
+| apple pie        |      0.856 |
+| ice cream        |      0.856 |
