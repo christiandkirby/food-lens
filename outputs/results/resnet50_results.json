@@ -1,0 +1,22 @@
+{
+  "args": {
+    "epochs": 3,
+    "batch_size": 64,
+    "lr": 0.0003,
+    "weight_decay": 0.05,
+    "label_smoothing": 0.1,
+    "warmup_steps": 500,
+    "patience": 2,
+    "freeze_backbone": false,
+    "subset": 0.0,
+    "resume": false,
+    "tag": "resnet50"
+  },
+  "best_val_acc": 0.8133333325386047,
+  "test": {
+    "top1": 0.8567128777503967,
+    "top5": 0.9710891246795654,
+    "macro_f1": 0.8560485922039929
+  },
+  "inference_ms_per_image_gpu": 4.966001510620117
+}
