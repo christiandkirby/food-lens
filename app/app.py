@@ -202,6 +202,19 @@ def validate(img_path):
     return img
 
 
+def to_displayable(img_path):
+    """Browsers can't show iPhone HEIC photos, so convert them to JPEG on upload for the preview."""
+    if not img_path or Path(img_path).suffix.lower() not in {".heic", ".heif"}:
+        return img_path
+    try:
+        out = str(Path(img_path).with_suffix(".jpg"))
+        Image.open(img_path).convert("RGB").save(out, quality=92)
+        return out
+    except Exception:
+        log.exception("HEIC conversion failed")
+        return img_path
+
+
 def analyze(img_path, request: gr.Request):
     start = time.time()
     session = getattr(request, "session_hash", None) or "local"
@@ -294,6 +307,7 @@ with gr.Blocks(title="FoodLens", theme=gr.themes.Soft(primary_hue="emerald"), cs
                 "Models: CLIP ViT-B/16 linear probe + fine-tuned ResNet-50 ensemble, trained on Food-101.</sub>")
 
     state = gr.State()
+    photo.upload(to_displayable, inputs=photo, outputs=photo)
     go.click(analyze, inputs=photo, outputs=[verdict, top, nutrition, heatmap, picker, state],
              concurrency_limit=2)
     picker.change(confirm, inputs=[picker, state], outputs=[verdict, nutrition])
