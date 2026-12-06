@@ -11,9 +11,9 @@ FoodLens lets you log a meal by taking a photo of it. It recognizes the dish (ou
 ```bash
 git clone https://github.com/christiandkirby/food-lens.git && cd food-lens
 pip install -r requirements.txt
-python app/app.py            # launches the web demo locally (needs models/, see SETUP.md)
+python app/app.py            # launches the web app at http://127.0.0.1:7860 (needs models/, see SETUP.md)
 ```
-Live demo: TODO (Hugging Face Spaces link)
+The app runs locally (CPU is fine). It isn't publicly hosted: Hugging Face Spaces now requires a paid plan for Gradio apps, so the demo video shows the app running instead.
 
 ## Video Links
 

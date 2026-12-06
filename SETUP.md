@@ -1,9 +1,6 @@
 # Setup
 
-## Option A: try the app (no install)
-Open the live demo: TODO (Hugging Face Spaces link)
-
-## Option B: run the app locally (CPU is fine)
+## Option A: run the app locally (CPU is fine)
 
 ```bash
 git clone https://github.com/christiandkirby/food-lens.git
@@ -15,16 +12,19 @@ The trained weights aren't committed to git (they're large). Put these two files
 - `models/clip_probe.pt` (CLIP linear probe, ~200 KB)
 - `models/resnet50_best.pt` (fine-tuned ResNet-50, ~95 MB)
 
-They're produced by the training steps in Option C (copy them from `outputs/checkpoints/`, using
-`resnet50_e8_best.pt` for the 8-epoch model), and can also be downloaded from the Hugging Face Space's
-`models/` folder. Then:
+They're produced by the training steps in Option B (copy them from `outputs/checkpoints/`, using
+`resnet50_e8_best.pt` for the 8-epoch model). Then:
 ```bash
 python app/app.py        # open the printed http://127.0.0.1:7860 link
 ```
+On a remote machine (e.g. over VS Code Remote-SSH), VS Code forwards port 7860 automatically; click
+"Open in Browser". Over plain SSH: `ssh -L 7860:localhost:7860 <user>@<host>`, then open
+http://127.0.0.1:7860 on your own computer.
+
 Optional: set `USDA_API_KEY` (free at https://fdc.nal.usda.gov/api-key-signup) for nutrition lookups;
 without it the app uses USDA's rate-limited `DEMO_KEY`.
 
-## Option C: reproduce training (Duke CS cluster, Slurm + GPU)
+## Option B: reproduce training (Duke CS cluster, Slurm + GPU)
 
 These are the exact steps used for this project, on the Duke Computer Science cluster
 (`login.cs.duke.edu`, `compsci-gpu` partition). Large files live in `/usr/xtmp/$USER`.
