@@ -102,7 +102,27 @@ Grad-CAM highlights the regions of the photo that drove the ResNet-50's predicti
 - **Beef tartare ✓, chicken curry ✓:** the heat is on the food itself, as it should be.
 
 ### Out-of-distribution test (my own meal photos)
-TODO: accuracy on N of my own phone photos vs. the test set, with examples.
+
+I ran 10 of my own phone photos through the app: 6 dishes that are among the 101 classes and 4 that aren't. These photos look nothing like the curated Food-101 test set (different lighting, angles, plates, and real-life clutter).
+
+| Photo | One of the 101? | Top guess (confidence) | App result |
+|---|---|---|---|
+| Pizza | Yes | Pizza (92%) | ✅ Logged correctly |
+| Ramen | Yes | Ramen (82%) | ✅ Logged correctly |
+| Tacos | Yes | Tacos (93%) | ✅ Logged correctly |
+| French toast | Yes | French toast (79%) | ✅ Logged correctly |
+| Macaroni and cheese | Yes | Macaroni and cheese (50%) | 🤔 Not sure (top guess was right) |
+| Steak | Yes | Filet mignon (35%) | 🤔 Not sure |
+| Snow crab legs | No | French fries (30%) | 🤔 Not sure |
+| Chipotle burrito bowl | No | Tacos (93%) | ❌ Logged incorrectly |
+| Chicken alfredo | No | Spaghetti carbonara (84%) | ❌ Logged incorrectly |
+| Takis (chips) | No | French fries (92%) | ❌ Logged incorrectly |
+
+**Dishes in the 101 (6 photos):** the top guess was right for 5 of 6, and the app never logged a wrong dish. It auto-logged 4 photos, all correctly, and asked about the other 2. The steak → filet mignon miss is the same confusion that tops the test-set error analysis.
+
+**Dishes outside the 101 (4 photos):** this is the clear weakness. Only the snow crab legs got a low score. The other three were logged *confidently and wrongly*, each as the closest-looking known dish: a burrito bowl became tacos, chicken alfredo (a creamy pasta) became spaghetti carbonara, and Takis (rolled, orange, fried) became french fries. The model has to choose one of its 101 dishes, and its confidence measures how much an image resembles one of them, not whether the dish is one of them at all. So the confidence threshold catches uncertainty *between known dishes*, but not dishes the model has never seen.
+
+**What would fix it (future work):** add an "other / not in my list" option the model can actually predict, or use CLIP's text-image similarity to flag photos that don't strongly match any of the 101 dish descriptions before logging.
 
 ## Design Decisions
 
@@ -114,7 +134,8 @@ TODO: accuracy on N of my own phone photos vs. the test set, with examples.
 ## Limitations
 
 - **Portion size:** FoodLens identifies the dish but doesn't measure how much is on the plate, so nutrition is shown per 100 g from USDA FoodData Central, not for your actual portion.
-- **Only as specific as its labels:** Food-101 has one "pizza" class, so it can't tell pepperoni from margherita, and dishes outside the 101 classes get forced into the closest one.
+- **Only as specific as its labels:** Food-101 has one "pizza" class, so it can't tell pepperoni from margherita.
+- **Unknown dishes:** dishes outside the 101 classes get forced into the closest one, sometimes with high confidence (3 of my 4 out-of-list photos were logged wrongly; see the out-of-distribution test).
 
 ## Repository Structure
 
