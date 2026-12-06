@@ -140,7 +140,8 @@ def nutrition_for(dish):
     if dish in _nutrition_cache:
         return _nutrition_cache[dish]
     params = urllib.parse.urlencode({"query": dish, "dataType": "Survey (FNDDS)",
-                                     "pageSize": 1, "api_key": USDA_KEY})
+                                     "pageSize": 1, "api_key": USDA_KEY},
+                                    quote_via=urllib.parse.quote)  # spaces as %20, not "+"
     try:
         with urllib.request.urlopen(f"https://api.nal.usda.gov/fdc/v1/foods/search?{params}", timeout=8) as r:
             foods = json.load(r).get("foods", [])

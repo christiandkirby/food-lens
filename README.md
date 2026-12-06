@@ -17,8 +17,8 @@ The app runs locally (CPU is fine). It isn't publicly hosted: Hugging Face Space
 
 ## Video Links
 
-- Demo video (3–5 min, non-technical): TODO
-- Technical walkthrough (5–10 min): TODO
+- Demo video (3–5 min, non-technical): https://drive.google.com/file/d/17tcRi_RoARWnnrgIYgaRIziHAnp1EZdZ/view?usp=sharing
+- Technical walkthrough (5–10 min): https://drive.google.com/file/d/1QcM77URTy64M9jh8AfjSFLsqPdA5T6fA/view?usp=sharing 
 
 ## Evaluation
 
