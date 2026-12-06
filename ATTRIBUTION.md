@@ -43,5 +43,3 @@ I used **Claude (Anthropic)** as a coding assistant throughout this project. Gen
 | iPhone photos rejected | **I found** that HEIC photos from my phone couldn't be opened | Added HEIC support (`pillow-heif`) |
 | Interactive GPU session timed out | My first 2-hour interactive session expired mid-run | Switched training to Slurm batch jobs |
 
-## Other sources
-<!-- Add any tutorials, videos, or posts you used. -->
