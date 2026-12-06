@@ -16,7 +16,8 @@ Production considerations (rubric): input validation + error handling, logging (
 caching (repeat images and nutrition lookups), and per-session rate limiting.
 
 Run locally:   python app/app.py
-Needs:  models/clip_probe.pt and models/resnet50_best.pt (copied from outputs/checkpoints/).
+Needs:  clip_probe.pt and resnet50_best.pt in models/ (copied from outputs/checkpoints/). On a
+        Hugging Face Space, app.py and models/ sit side by side at the top level; both layouts work.
 Optional:  USDA_API_KEY environment variable (free at https://fdc.nal.usda.gov/api-key-signup);
            falls back to the public DEMO_KEY, which is rate-limited.
 """
@@ -42,8 +43,11 @@ from torchvision import transforms
 from torchvision.models import resnet50
 from transformers import CLIPModel
 
-ROOT = Path(__file__).resolve().parent.parent
-MODEL_DIR = Path(os.environ.get("FOODLENS_MODEL_DIR", ROOT / "models"))
+APP_DIR = Path(__file__).resolve().parent
+# Repo layout: app/app.py + models/ one level up. Hugging Face Space layout: app.py + models/ together.
+_default_models = APP_DIR / "models" if (APP_DIR / "models").exists() else APP_DIR.parent / "models"
+MODEL_DIR = Path(os.environ.get("FOODLENS_MODEL_DIR", _default_models))
+EXAMPLES_DIR = APP_DIR / "examples"
 CLIP_NAME = "openai/clip-vit-base-patch16"
 CONFIDENCE_THRESHOLD = 0.7      # ~73% of test photos auto-logged at ~99% accuracy (docs/results.md)
 MAX_UPLOAD_MB = 10
@@ -55,7 +59,7 @@ NONE_OF_THESE = "None of these"
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s %(levelname)s %(message)s",
-    handlers=[logging.StreamHandler(), logging.FileHandler(ROOT / "app" / "foodlens.log")],
+    handlers=[logging.StreamHandler(), logging.FileHandler(APP_DIR / "foodlens.log")],
 )
 log = logging.getLogger("foodlens")
 register_heif_opener()  # lets PIL (and Gradio) open iPhone HEIC photos
@@ -155,6 +159,16 @@ def nutrition_for(dish):
 NUTRITION_UNAVAILABLE = {"note": "Nutrition lookup unavailable right now; the dish prediction still works."}
 
 
+def nutrition_card(values):
+    """Format the nutrition dict as a small Markdown card."""
+    if "note" in values:
+        return f"_{values['note']}_"
+    rows = [f"| {k.split(' (')[0]} | {v} {k.split('(')[1].rstrip(')') if '(' in k else ''} |"
+            for k, v in values.items() if k != "USDA match"]
+    return ("#### Nutrition per 100 g\n| | |\n|---|---|\n" + "\n".join(rows) +
+            f"\n\n<sub>USDA FoodData Central match: {values.get('USDA match', 'n/a')}</sub>")
+
+
 # ---------------------------------------------------------------------------- production bits
 _cache = OrderedDict()          # image hash -> (probs, heatmap)
 _CACHE_SIZE = 128
@@ -230,7 +244,7 @@ def analyze(img_path, request: gr.Request):
     log.info("prediction session=%s dish=%s conf=%.3f cached=%s latency_ms=%.0f",
              session, best, conf, cached, (time.time() - start) * 1000)
     state = {"predicted": best, "options": options}
-    return verdict, labels, nutrition, heat, picker, state
+    return verdict, labels, nutrition_card(nutrition), heat, picker, state
 
 
 def confirm(choice, state, request: gr.Request):
@@ -241,32 +255,44 @@ def confirm(choice, state, request: gr.Request):
     if choice == NONE_OF_THESE:
         log.info("feedback session=%s predicted=%s user_choice=none", session, state["predicted"])
         return ("### ❌ Not logged\nThat dish isn't one of the 101 FoodLens knows yet.",
-                {"note": "No nutrition logged."})
+                nutrition_card({"note": "No nutrition logged."}))
     dish = state["options"][choice]
     log.info("feedback session=%s predicted=%s user_choice=%s corrected=%s",
              session, state["predicted"], dish, dish != state["predicted"])
     return (f"### ✅ Logged: **{choice}**  (you confirmed)",
-            nutrition_for(pretty(dish)) or NUTRITION_UNAVAILABLE)
+            nutrition_card(nutrition_for(pretty(dish)) or NUTRITION_UNAVAILABLE))
 
 
 # ---------------------------------------------------------------------------- UI
-with gr.Blocks(title="FoodLens") as demo:
-    gr.Markdown(
-        "# 🍽️ FoodLens\n"
-        "Snap a photo of your meal. FoodLens identifies the dish (101 common foods), logs it when it's "
-        "confident, and shows nutrition per 100 g from USDA FoodData Central. "
-        "Calories are for a standard 100 g, not your actual portion."
-    )
-    with gr.Row():
-        with gr.Column():
-            photo = gr.Image(type="filepath", label="Your meal", sources=["upload", "webcam", "clipboard"])
-            go = gr.Button("Analyze", variant="primary")
-        with gr.Column():
-            verdict = gr.Markdown()
+CSS = """
+#title {text-align: center; margin-bottom: 0}
+#subtitle {text-align: center; color: #666; margin-top: 4px}
+#verdict h3 {margin: 0.2em 0}
+"""
+
+with gr.Blocks(title="FoodLens", theme=gr.themes.Soft(primary_hue="emerald"), css=CSS) as demo:
+    gr.Markdown("# 🍽️ FoodLens", elem_id="title")
+    gr.Markdown("Snap a photo of your meal and log it in one tap. FoodLens recognizes 101 common dishes "
+                "and asks you when it isn't sure.", elem_id="subtitle")
+    with gr.Row(equal_height=False):
+        with gr.Column(scale=1):
+            photo = gr.Image(type="filepath", label="Your meal", height=320,
+                             sources=["upload", "webcam", "clipboard"])
+            go = gr.Button("Analyze my meal", variant="primary", size="lg")
+            examples = sorted(str(p) for p in EXAMPLES_DIR.glob("*")
+                              if p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}) if EXAMPLES_DIR.exists() else []
+            if examples:
+                gr.Examples(examples=examples, inputs=photo, label="Try an example")
+        with gr.Column(scale=1):
+            verdict = gr.Markdown("### 👈 Upload a photo to get started", elem_id="verdict")
             picker = gr.Radio(label="Pick the right dish", visible=False)
-            top = gr.Label(num_top_classes=3, label="Top guesses")
-            nutrition = gr.JSON(label="Nutrition per 100 g (USDA)")
-    heatmap = gr.Image(label="What the model looked at (Grad-CAM, ResNet-50)", height=300)
+            nutrition = gr.Markdown()
+            with gr.Accordion("Why this answer?", open=True):
+                top = gr.Label(num_top_classes=3, label="Top guesses")
+                heatmap = gr.Image(label="What the model looked at (red = most important)", height=260)
+    gr.Markdown("<sub>Nutrition is per 100 g from USDA FoodData Central, not your exact portion. "
+                "Models: CLIP ViT-B/16 linear probe + fine-tuned ResNet-50 ensemble, trained on Food-101.</sub>")
+
     state = gr.State()
     go.click(analyze, inputs=photo, outputs=[verdict, top, nutrition, heatmap, picker, state],
              concurrency_limit=2)

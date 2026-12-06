@@ -1,55 +1,67 @@
 # Setup
 
-## Option A: run the demo app locally (no GPU needed)
+## Option A: try the app (no install)
+Open the live demo: TODO (Hugging Face Spaces link)
+
+## Option B: run the app locally (CPU is fine)
 
 ```bash
-git clone https://github.com/<you>/food-lens.git
+git clone https://github.com/christiandkirby/food-lens.git
 cd food-lens
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python app/app.py
 ```
-The app downloads the trained model weights from the Hugging Face Hub on first run. (TODO: model repo link)
+The trained weights aren't committed to git (they're large). Put these two files in `models/`:
+- `models/clip_probe.pt` (CLIP linear probe, ~200 KB)
+- `models/resnet50_best.pt` (fine-tuned ResNet-50, ~95 MB)
 
-## Option B: reproduce training on the Duke Compute Cluster (DCC)
-
-### 1. SSH access (one time)
-1. Make an SSH key on your laptop if you don't have one: `ssh-keygen -t ed25519`
-2. Add the public key (`cat ~/.ssh/id_ed25519.pub`) at https://idms-web.oit.duke.edu/portal → Advanced User Options → SSH Public Keys.
-3. Test: `ssh <netid>@dcc-login.oit.duke.edu` (MFA prompt is expected).
-
-### 2. Clone into /work and build the environment (one time, ~15 min)
-Your home directory has a small quota, so the code, environment, dataset and checkpoints all go in `/work/<netid>`.
+They're produced by the training steps in Option C (copy them from `outputs/checkpoints/`, using
+`resnet50_e8_best.pt` for the 8-epoch model), and can also be downloaded from the Hugging Face Space's
+`models/` folder. Then:
 ```bash
-cd /work/$USER
-git clone https://github.com/<you>/food-lens.git
-cd food-lens
-bash scripts/dcc_setup.sh
+python app/app.py        # open the printed http://127.0.0.1:7860 link
 ```
+Optional: set `USDA_API_KEY` (free at https://fdc.nal.usda.gov/api-key-signup) for nutrition lookups;
+without it the app uses USDA's rate-limited `DEMO_KEY`.
 
-### 3. Download data and pretrained models (one time, as a job)
-```bash
-sbatch slurm/download.sbatch
-squeue -u $USER                          # watch it
-tail -f logs/foodlens-download-*.out     # see progress
-```
+## Option C: reproduce training (Duke CS cluster, Slurm + GPU)
 
-### 4. Confirm you can get a GPU
-```bash
-sbatch slurm/gpu_check.sbatch
-cat logs/foodlens-gpucheck-*.out         # should print "CUDA: True" and a GPU name
-```
-If it sits in the queue, check which GPU partitions you can use: `sinfo -s | grep -i gpu`. Edit `--partition` in the `slurm/*.sbatch` files to match.
+These are the exact steps used for this project, on the Duke Computer Science cluster
+(`login.cs.duke.edu`, `compsci-gpu` partition). Large files live in `/usr/xtmp/$USER`.
 
-### 5. Run experiments
-Every new terminal session: `cd /work/$USER/food-lens && source scripts/env.sh`
-```bash
-sbatch slurm/train.sbatch python src/clip_probe.py
-sbatch slurm/train.sbatch python src/train.py --epochs 4
-```
+1. **Clone and create the environment** (on a login node):
+   ```bash
+   mkdir -p /usr/xtmp/$USER && cd /usr/xtmp/$USER
+   git clone https://github.com/christiandkirby/food-lens.git && cd food-lens
+   python3 -m venv /usr/xtmp/$USER/venv
+   source /usr/xtmp/$USER/venv/bin/activate
+   pip install -r requirements.txt
+   export HF_HOME=/usr/xtmp/$USER/hf_cache
+   ```
+   If your GPU is an older card (e.g. Tesla P100) and PyTorch warns that it isn't supported, reinstall
+   the CUDA 12.6 build: `pip install --force-reinstall torch torchvision --index-url https://download.pytorch.org/whl/cu126`
 
-### Optional: VS Code connected to a GPU node
-Follow Duke's guide at https://dcc.duke.edu/dcc/vscode/ (Remote - SSH extension). It adds a `dcc-gpu` host to `~/.ssh/config` that starts a GPU job and connects VS Code to it. Use it for short interactive debugging; use `sbatch` for long training runs so they survive your laptop sleeping.
+2. **Download Food-101 and the pretrained weights** (~5 GB, one time):
+   ```bash
+   python scripts/download.py
+   python src/data.py          # prints the split sizes: 68,175 / 7,575 / 25,250
+   ```
+
+3. **Train** (each command runs as a GPU batch job; output goes to `logs/`):
+   ```bash
+   sbatch slurm/train.sbatch python src/clip_probe.py                          # ~20 min
+   sbatch slurm/train.sbatch python src/train.py --epochs 8 --tag resnet50_e8  # ~35 min
+   ```
+
+4. **Evaluate and make the figures** (CPU is fine; writes `docs/results.md` and `docs/figures/`):
+   ```bash
+   python src/evaluate.py --resnet-tag resnet50_e8
+   ```
+
+On another Slurm cluster, change `--partition` in `slurm/train.sbatch`. Without Slurm, run the same
+`python src/...` commands directly on a machine with a GPU.
 
 ## Data
-Food-101 (101 classes; 75,750 train / 25,250 test images) is downloaded by `scripts/download.py` from the Hugging Face Hub (`ethz/food101`) into `$HF_HOME`. It is not committed to this repo. Splits are documented in `src/data.py`.
+Food-101 (Bossard et al., 2014; 101 classes, 75,750 train / 25,250 test images) is downloaded by
+`scripts/download.py` from the Hugging Face Hub (`ethz/food101`) and is not committed to this repo.
+Splits are documented in `src/data.py`.

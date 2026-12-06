@@ -1,0 +1,6 @@
+torch
+torchvision
+transformers
+grad-cam
+pillow-heif
+numpy

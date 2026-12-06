@@ -1,8 +1,8 @@
-"""Download Food-101 and pre-cache the pretrained models into /work.
+"""Download Food-101 and pre-cache the pretrained models (into $HF_HOME).
 
 (Written with help from Claude, an LLM.)
 
-Run once, as a job:   sbatch slurm/download.sbatch
+Run once (see SETUP.md):   python scripts/download.py
 After this, training jobs read everything from the local cache and need no internet.
 """
 
@@ -19,7 +19,7 @@ CLIP_NAME = "openai/clip-vit-base-patch16"
 def main():
     hf_home = os.environ.get("HF_HOME")
     if not hf_home:
-        raise SystemExit("HF_HOME is not set. Run `source scripts/env.sh` first.")
+        raise SystemExit("HF_HOME is not set. Run `export HF_HOME=/usr/xtmp/$USER/hf_cache` first (see SETUP.md).")
     print(f"Caching into HF_HOME={hf_home}, TORCH_HOME={os.environ.get('TORCH_HOME')}")
 
     t0 = time.time()
