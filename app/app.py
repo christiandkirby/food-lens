@@ -30,7 +30,6 @@ import time
 import urllib.parse
 import urllib.request
 from collections import OrderedDict, defaultdict, deque
-from functools import lru_cache
 from pathlib import Path
 
 import gradio as gr
@@ -133,9 +132,13 @@ def gradcam_overlay(img, class_idx):
 
 
 # ---------------------------------------------------------------------------- nutrition
-@lru_cache(maxsize=256)
+_nutrition_cache = {}  # dish -> nutrition; only successful lookups are cached
+
+
 def nutrition_for(dish):
     """Per-100 g nutrition from USDA FoodData Central (survey foods = prepared dishes)."""
+    if dish in _nutrition_cache:
+        return _nutrition_cache[dish]
     params = urllib.parse.urlencode({"query": dish, "dataType": "Survey (FNDDS)",
                                      "pageSize": 1, "api_key": USDA_KEY})
     try:
@@ -153,6 +156,7 @@ def nutrition_for(dish):
         label = wanted.get(n.get("nutrientName"))
         if label and (label != "Calories (kcal)" or n.get("unitName", "").upper() == "KCAL"):
             values[label] = round(n.get("value", 0), 1)
+    _nutrition_cache[dish] = values
     return values
 
 
